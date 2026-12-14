@@ -246,13 +246,13 @@ class Bot:
         """
         elapsed = slot - (self.first_slot or slot)
         progress = self.distinct_progress()
-        expected = 20.0 * elapsed / (TOTAL_SLOTS * 0.82)
-        if elapsed > TOTAL_SLOTS * 0.72 and progress < 16:
+        expected = 20.0 * elapsed / (TOTAL_SLOTS * 0.75)
+        if elapsed > TOTAL_SLOTS * 0.38 and progress < 9 or elapsed > TOTAL_SLOTS * 0.55 and progress < 13 or elapsed > TOTAL_SLOTS * 0.72 and progress < 17:
             return 3, 0.55, 0.25, 0.0
-        if progress + 2 < expected or elapsed > TOTAL_SLOTS * 0.55 \
+        if progress + 3 < expected or elapsed > TOTAL_SLOTS * 0.45 \
                 and progress < 12:
-            return 5, 0.62, 0.6, 0.03
-        return 7, 0.70, 1.2, 0.06
+            return 6, 0.66, 0.9, 0.04
+        return 9, 0.74, 1.8, 0.08
 
     def maybe_candidate(self, mint, st, slot):
         if slot - st.last_eval < 20:
@@ -337,7 +337,7 @@ class Bot:
             if st is None or st.complete:
                 continue
             # size: signal-scaled, depth-capped, cash-capped, loss-shrunk
-            want_sol = (0.16 + min(score, 6.0) * 0.075) * scale
+            want_sol = (0.20 + min(score, 6.0) * 0.09) * scale
             cap_sol = min(0.009 * st.real_sol, self.cash / LAMPORTS * 0.13,
                           0.65)
             size_sol = min(want_sol, cap_sol)
@@ -369,24 +369,24 @@ class Bot:
             if flatten or (st and st.complete):
                 sell_frac = 1.0
             elif entry > 0 and price > 0:
-                if pnl <= -0.12:
+                if pnl <= -0.09:
                     sell_frac = 1.0                       # hard stop
-                elif peak_pnl >= 0.18 and price <= pos.peak_price * 0.90:
+                elif peak_pnl >= 0.22 and price <= pos.peak_price * 0.88:
                     sell_frac = 1.0                       # trailing stop
                 elif pnl >= 0.65:
                     sell_frac = 1.0                       # take the gift
-                elif pnl >= 0.28 and not pos.partial_done:
+                elif pnl >= 0.22 and not pos.partial_done:
                     sell_frac = 0.5                       # bank half
                     pos.partial_done = True
-                elif held > 3600:
+                elif held > 2400:
                     sell_frac = 1.0                       # time stop
-                elif held > 1800 and pnl < 0.05:
+                elif held > 1200 and pnl < 0.05:
                     sell_frac = 1.0
                 elif st is not None and held > 240:
                     st.decay(slot)
                     total = st.buy_vol + st.sell_vol
-                    if total > 0.4 and st.sell_vol / total > 0.65 \
-                            and price <= pos.peak_price * 0.94:
+                    if total > 0.4 and st.sell_vol / total > 0.60 \
+                            and price <= pos.peak_price * 0.95:
                         sell_frac = 1.0                   # flow reversed
             if sell_frac > 0:
                 amount = int(pos.tokens * sell_frac)
